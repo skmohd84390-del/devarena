@@ -1,0 +1,46 @@
+# 01 - Backend Infrastructure
+# Usage:
+#   1. Copy envexamples/*.example -> api/.env, arena/.env and fill in YOUR values
+#   2. docker-compose up --build -d
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: ./infra/api.Dockerfile
+    container_name: 01-api
+    env_file:
+      - ./api/.env
+    ports:
+      - "3000:3000"
+    restart: unless-stopped
+    environment:
+      - REDIS_URL=redis://redis:6379
+      - LOG_PRETTY=true
+    depends_on:
+      - redis
+
+  arena:
+    build:
+      context: .
+      dockerfile: ./infra/arena.Dockerfile
+    container_name: 01-worker
+    env_file:
+      - ./arena/.env
+    ports:
+      - "8080:8080"
+    restart: unless-stopped
+    environment:
+      - REDIS_URL=redis://redis:6379
+      - LOG_PRETTY=true
+      - CLERK_PEM_PUBLIC_KEY=${CLERK_PEM_PUBLIC_KEY}
+    depends_on:
+      - redis
+
+  redis:
+    image: redis:alpine
+    container_name: 01-redis
+    ports:
+      - "6379:6379"
+    restart: unless-stopped
+
